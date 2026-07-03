@@ -303,7 +303,7 @@ void EmersonR48Component::set_max_output_current(float value, bool offline) {
 
 
          // a current limit is applied sometimes on my unit, here the code to change it
-        if( offline==1)
+  /*      if( offline==1)
         {
           limit = 40.0f / 100.0f;
           
@@ -316,7 +316,7 @@ void EmersonR48Component::set_max_output_current(float value, bool offline) {
           ESP_LOGD(TAG, "applying maximum current value");
           std::vector<uint8_t> data = {0x01, 0xF0, 0x00, 0x20, byte_array[0], byte_array[1], byte_array[2], byte_array[3]};
           this->canbus->send_data(CAN_ID_REQUEST, true, data);
-        }
+        }*/
       
 
         float_to_bytearray(limit, byte_array);
