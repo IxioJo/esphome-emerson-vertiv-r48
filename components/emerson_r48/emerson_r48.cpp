@@ -66,16 +66,17 @@ void EmersonR48Component::gimme5(){
 
 void EmersonR48Component::setup() {
   // enregistrer un callback global pour toutes les trames CAN
-  this->canbus->add_frame_callback(
-      [this](uint32_t can_id, bool extended_id, bool rtr, const std::vector<uint8_t> &data) {
-        ESP_LOGV(TAG, "callback canbus id=0x%08X ext=%d rtr=%d size=%d", can_id, extended_id, rtr, (int) data.size());
-        this->on_frame(can_id, rtr, data);
-      });
+  this->canbus->add_frame_callback([this](const canbus::CanFrame &frame) {
+    const size_t len = frame.payload_length();
+    ESP_LOGV(TAG, "callback canbus id=0x%08X ext=%d rtr=%d size=%d", frame.can_id, frame.use_extended_id,
+             frame.remote_transmission_request, (int) len);
+    std::vector<uint8_t> data(frame.data, frame.data + len);
+    this->on_frame(frame.can_id, frame.remote_transmission_request, data);
+  });
 
   this->sendSync();
   this->gimme5();
 }
-
 void EmersonR48Component::update() {
   static uint8_t cnt = 0;
   cnt++;
@@ -428,6 +429,7 @@ void EmersonR48Component::on_frame(uint32_t can_id, bool rtr, const std::vector<
   ESP_LOGD(TAG, "received can_message.data: %s", buffer);
 
   if (can_id == CAN_ID_DATA || can_id == CAN_ID_DATA2 ) {
+    if (data.size() < 8) return;
     uint32_t value = (data[4] << 24) + (data[5] << 16) + (data[6] << 8) + data[7];
     float conv_value = 0;
     float value_int = (float) value;
@@ -514,8 +516,9 @@ void EmersonR48Component::on_frame(uint32_t can_id, bool rtr, const std::vector<
         ESP_LOGD(TAG, "unknown parameter %d %f",data[3],conv_value);
         break;
 
-     this->lastUpdate_ = millis();
+     
     }
+    this->lastUpdate_ = millis();
   }
 }
 
